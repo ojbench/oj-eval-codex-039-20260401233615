@@ -86,15 +86,17 @@ public:
     void set(size_t i, size_t j, const T &value) {
         if (i >= n_rows || j >= n_cols) throw invalid_index();
         size_t start = indptr_[i], end = indptr_[i + 1];
-        // search for existing
-        for (size_t k = start; k < end; ++k) {
-            if (indices_[k] == j) {
-                data_[k] = value; // do not delete on zero per spec
-                return;
-            }
+        // binary search for position
+        size_t l = start, r = end;
+        while (l < r) {
+            size_t mid = (l + r) >> 1;
+            if (indices_[mid] < j) l = mid + 1; else r = mid;
         }
-        // insert new element at the end of the row segment to keep O(n)
-        size_t insert_pos = end;
+        if (l < end && indices_[l] == j) {
+            data_[l] = value; // update existing
+            return;
+        }
+        size_t insert_pos = l;
         indices_.insert(indices_.begin() + insert_pos, j);
         data_.insert(data_.begin() + insert_pos, value);
         for (size_t r = i + 1; r < indptr_.size(); ++r) ++indptr_[r];
@@ -130,7 +132,7 @@ public:
     }
 
     CSRMatrix getRowSlice(size_t l, size_t r) const {
-        if (l > r || r > n_rows) throw invalid_index();
+        if (l > r || r > n_rows || l > n_rows) throw invalid_index();
         size_t new_n = r - l;
         std::vector<size_t> new_indptr(new_n + 1);
         std::vector<size_t> new_indices;
@@ -155,4 +157,3 @@ public:
 } // namespace sjtu
 
 #endif // CSR_MATRIX_HPP
-
