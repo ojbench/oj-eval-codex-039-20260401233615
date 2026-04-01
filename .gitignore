@@ -1,0 +1,9 @@
+CMakeFiles/
+CMakeCache.txt
+build/
+*.o
+*.obj
+*.exe
+.DS_Store
+*.log
+
