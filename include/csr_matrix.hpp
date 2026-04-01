@@ -54,21 +54,18 @@ public:
 
     CSRMatrix(size_t n, size_t m, const std::vector<std::vector<T>> &dense)
         : n_rows(n), n_cols(m), indptr_(n + 1, 0) {
+        if (dense.size() != n_rows) throw size_mismatch();
         indices_.clear(); data_.clear();
-        indices_.reserve(n > 0 ? n : 0);
+        indices_.reserve(n_rows);
         data_.reserve(indices_.capacity());
         for (size_t i = 0; i < n_rows; ++i) {
-            if (i < dense.size()) {
-                const auto &row = dense[i];
-                if (row.size() < n_cols) {
-                    // allow shorter rows; treat missing as zeros
-                }
-                for (size_t j = 0; j < n_cols && j < row.size(); ++j) {
-                    const T &val = row[j];
-                    if (is_nonzero(val)) {
-                        indices_.push_back(j);
-                        data_.push_back(val);
-                    }
+            const auto &row = dense[i];
+            if (row.size() != n_cols) throw size_mismatch();
+            for (size_t j = 0; j < n_cols; ++j) {
+                const T &val = row[j];
+                if (is_nonzero(val)) {
+                    indices_.push_back(j);
+                    data_.push_back(val);
                 }
             }
             indptr_[i + 1] = indices_.size();
