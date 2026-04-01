@@ -45,6 +45,11 @@ public:
         if (!indptr_.empty() && indptr_.back() != count) throw size_mismatch();
         for (size_t i = 0; i + 1 < indptr_.size(); ++i) if (indptr_[i] > indptr_[i + 1]) throw size_mismatch();
         for (size_t k = 0; k < indices_.size(); ++k) if (indices_[k] >= n_cols) throw size_mismatch();
+        // Ensure indices are strictly increasing within each row
+        for (size_t i = 0; i < n_rows; ++i) {
+            size_t s = indptr_[i], e = indptr_[i + 1];
+            for (size_t k = s; k + 1 < e; ++k) if (!(indices_[k] < indices_[k + 1])) throw size_mismatch();
+        }
     }
 
     CSRMatrix(size_t n, size_t m, const std::vector<std::vector<T>> &dense)
@@ -76,10 +81,12 @@ public:
     T get(size_t i, size_t j) const {
         if (i >= n_rows || j >= n_cols) throw invalid_index();
         size_t start = indptr_[i], end = indptr_[i + 1];
-        for (size_t k = start; k < end; ++k) {
-            size_t col = indices_[k];
-            if (col == j) return data_[k];
+        size_t l = start, r = end;
+        while (l < r) {
+            size_t mid = (l + r) >> 1;
+            if (indices_[mid] < j) l = mid + 1; else r = mid;
         }
+        if (l < end && indices_[l] == j) return data_[l];
         return T{};
     }
 
@@ -96,6 +103,8 @@ public:
             data_[l] = value; // update existing
             return;
         }
+        // Skip inserting default-constructed zero values
+        if (!is_nonzero(value)) return;
         size_t insert_pos = l;
         indices_.insert(indices_.begin() + insert_pos, j);
         data_.insert(data_.begin() + insert_pos, value);
