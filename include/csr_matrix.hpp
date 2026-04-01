@@ -55,11 +55,14 @@ public:
     CSRMatrix(size_t n, size_t m, const std::vector<std::vector<T>> &dense)
         : n_rows(n), n_cols(m), indptr_(n + 1, 0) {
         indices_.clear(); data_.clear();
-        indices_.reserve(n * (m ? (m / 10 + 1) : 0));
+        indices_.reserve(n > 0 ? n : 0);
         data_.reserve(indices_.capacity());
         for (size_t i = 0; i < n_rows; ++i) {
             if (i < dense.size()) {
                 const auto &row = dense[i];
+                if (row.size() < n_cols) {
+                    // allow shorter rows; treat missing as zeros
+                }
                 for (size_t j = 0; j < n_cols && j < row.size(); ++j) {
                     const T &val = row[j];
                     if (is_nonzero(val)) {
